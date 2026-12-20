@@ -1987,13 +1987,15 @@ function compileLifecycle(lifecycle, { template, sourceEvidence, qualityProfile,
     viewBox = originalViewBox;
     for (const state of originalStates) Object.assign(states.get(state.id), state);
   }
-  if (canReflow && spineFloorPx <= readableWidthBudget
+  // Narrow screens: ARCHIFY_LAYOUT=stacked always reads top to bottom.
+  const stacked = !compactSpine && rendererEnv().ARCHIFY_LAYOUT === 'stacked';
+  if (!stacked && canReflow && spineFloorPx <= readableWidthBudget
       && (canvasWidth > readableWidthBudget || geometry.unplacedLabels.length)) {
     const fitted = fitBranches();
     if (fitted) return fitted;
   }
   const automatic = rendererEnv().ARCHIFY_AUTOMATIC_REFLOW === '1';
-  if ((layered || !compactSpine) && automatic && geometry.unplacedLabels.length
+  if (!stacked && (layered || !compactSpine) && automatic && geometry.unplacedLabels.length
       && canvasWidth <= readableWidthBudget && !oversizedState()) {
     const paths = new Map([...geometry.routes].map(([edge, route]) => [edge, drawnTransition(edge, route.points)]));
     const candidate = leaderCaptions(geometry, states, paths, captions,
@@ -2004,7 +2006,8 @@ function compileLifecycle(lifecycle, { template, sourceEvidence, qualityProfile,
       return { renderSvg, length: routeLength(geometry.routes), hasVisibleLegend: legendEntries.length > 0 };
     }
   }
-  if (!compactSpine && automatic && (canvasWidth > readableWidthBudget || geometry.unplacedLabels.length || oversizedState())) {
+  if (stacked || (!compactSpine && automatic
+      && (canvasWidth > readableWidthBudget || geometry.unplacedLabels.length || oversizedState()))) {
     const snapshot = [...states.values()].map(state => ({ ...state }));
     const oldCaptions = new Map(captions);
     function resetCards() {
@@ -2015,7 +2018,7 @@ function compileLifecycle(lifecycle, { template, sourceEvidence, qualityProfile,
     for (const edge of transitions) captions.set(edge, measureCaption(edge, 150, true));
     labeled.sort((a, b) => captions.get(b).width - captions.get(a).width);
     const badges = new Map();
-    for (let count = 0; count <= Math.max(0, cap); count++) {
+    for (let count = 0; !stacked && count <= Math.max(0, cap); count++) {
       resetCards();
       if (count) {
         const edge = labeled[count - 1];

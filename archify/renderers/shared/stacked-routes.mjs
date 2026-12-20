@@ -2,14 +2,14 @@ import { sideChannels, channelRoute } from './side-channels.mjs';
 
 // Insert secondary nodes without changing the primary reading order.
 // Prefer positions that keep mutually interleaved spans on opposite pages.
-function orderStack(spine, nodes, edges) {
+function orderStack(spine, nodes, edges, first) {
   const order = [...spine];
   const neighbours = id => edges.flatMap(e => e.from === id ? [e.to] : e.to === id ? [e.from] : []);
   const pending = nodes.map(n => n.id).filter(id => !order.includes(id));
   pending.sort((a, b) => neighbours(b).length - neighbours(a).length);
   for (const id of pending) {
     let best = Infinity, place = order.length;
-    for (let i = 0; i <= order.length; i++) {
+    for (let i = first; i <= order.length; i++) {
       const ids = [...order];
       ids.splice(i, 0, id);
       const spans = edges.map(e => [ids.indexOf(e.from), ids.indexOf(e.to)].sort((a, b) => a - b))
@@ -36,7 +36,8 @@ export function stackedRoutes(nodes, spine, edges, measure, initial, heightLimit
     else if (loops.has(edge.from)) return;
     else loops.set(edge.from, edge);
   }
-  const order = orderStack(spine, nodes, links);
+  // Nothing reads above the initial state.
+  const order = orderStack(spine, nodes, links, initial ? 1 : 0);
   const cards = order.map(id => nodes.find(node => node.id === id));
   const width = Math.max(...cards.map(n => n.width), ...[...loops.values()].map(e => measure(e).width + 96));
   // A label station owns a row in the gutter, not space inside the

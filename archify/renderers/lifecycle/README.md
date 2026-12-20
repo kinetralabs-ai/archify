@@ -72,6 +72,11 @@ These routes must nest with existing loops and clear the other strokes,
 markers and labels. An unsuccessful layout leaves the original diagnostics
 intact.
 
+For narrow screens such as phones, set the environment variable
+`ARCHIFY_LAYOUT=stacked`: states read top to bottom in one column, starting with
+the initial state, and transitions run in side channels. A diagram that column
+cannot hold falls back to the layout above.
+
 ## Legend and state marks
 
 State color follows `states[].type`: active and start are cyan, waiting amber,
